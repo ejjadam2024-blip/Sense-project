@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#05060d" />
+<title>SENSE</title>
+<style>
+  :root{
+    --bg:      #05060d;
+    --bg-warm: #0a0e1b;
+    --cyan:    #38e0ff;
+    --blue:    #4f8bff;
+    --violet:  #8b5cf6;
+    --purple:  #a855f7;
+    --ink:     #eaf0ff;
+    --ink-dim: rgba(234,240,255,.5);
+    --focus:   #9be9ff;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; }
+  body{
+    background:radial-gradient(120% 90% at 50% 40%, var(--bg-warm) 0%, var(--bg) 60%), var(--bg);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    height:100dvh; overflow:hidden; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ONE subtle, static background glow */
+  .glow{ position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:radial-gradient(46% 40% at 50% 40%, rgba(96,132,255,.17), rgba(139,92,246,.08) 45%, transparent 72%); }
+
+  .screen{ position:relative; z-index:2; width:100%; height:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:max(28px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+    transition:opacity .6s ease; }
+  .screen[hidden]{ display:none; }
+  #welcome.fade-out{ opacity:0; }
+
+  /* logo + ONE extremely subtle ring */
+  .logo-wrap{ position:relative; width:min(52vw,210px); aspect-ratio:1; display:grid; place-items:center; margin-bottom:8px; }
+  .ring{ position:absolute; inset:0; margin:auto; width:60%; height:60%; border-radius:50%;
+    border:1px solid rgba(120,190,255,.22); opacity:0; transform:scale(.7);
+    animation:sonar 6.5s ease-out infinite; }
+  @keyframes sonar{
+    0%{ opacity:.26; transform:scale(.72); }
+    70%{ opacity:.06; }
+    100%{ opacity:0; transform:scale(1.85); }
+  }
+  .logo{ width:62%; height:62%;
+    filter:drop-shadow(0 0 22px rgba(79,139,255,.5)) drop-shadow(0 0 48px rgba(168,85,247,.28)); }
+  /* almost static: a whisper of breath, very slow */
+  @media (prefers-reduced-motion: no-preference){
+    .logo{ animation:breathe 9s ease-in-out infinite; }
+  }
+  @keyframes breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.012); } }
+
+  .wordmark{ font-size:clamp(15px,4.4vw,19px); letter-spacing:.6em; font-weight:600;
+    padding-left:.6em; color:#f2f6ff; text-shadow:0 0 16px rgba(120,180,255,.3); }
+  .braille{ margin-top:13px; height:18px; opacity:.72; }
+  .braille svg{ height:100%; display:block; }
+
+  /* huge START button + the ONE audio visual (subtle wave inside it) */
+  .cta{ position:relative; margin-top:clamp(30px,7vh,54px); width:min(84vw,420px);
+    height:clamp(66px,10vh,80px); border:none; border-radius:999px; cursor:pointer; color:#fff;
+    font-size:clamp(17px,4.8vw,21px); font-weight:700; letter-spacing:.03em;
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    background:linear-gradient(100deg, var(--cyan), var(--blue) 42%, var(--violet) 78%, var(--purple));
+    box-shadow:0 10px 40px rgba(79,139,255,.34);
+    transition:transform .18s ease, box-shadow .25s ease; }
+  .cta:hover{ transform:translateY(-1px); box-shadow:0 12px 46px rgba(139,92,246,.42); }
+  .cta:active{ transform:scale(.985); }
+  .cta:focus-visible{ outline:3px solid var(--focus); outline-offset:4px; }
+  .eq{ display:flex; align-items:center; gap:3px; height:20px; }
+  .eq i{ width:3.5px; background:rgba(255,255,255,.9); border-radius:3px; height:16px; }
+  @media (prefers-reduced-motion: no-preference){
+    .eq i{ animation:eq 1.8s ease-in-out infinite; }
+    .eq i:nth-child(1){ animation-delay:0s;   }
+    .eq i:nth-child(2){ animation-delay:.25s; }
+    .eq i:nth-child(3){ animation-delay:.5s;  }
+    .eq i:nth-child(4){ animation-delay:.15s; }
+    .eq i:nth-child(5){ animation-delay:.4s;  }
+  }
+  @keyframes eq{ 0%,100%{ transform:scaleY(.55); } 50%{ transform:scaleY(1); } }
+
+  .slogan{ position:absolute; bottom:max(30px, env(safe-area-inset-bottom)); left:0; right:0;
+    text-align:center; color:var(--ink-dim); font-size:clamp(13px,3.6vw,15px); }
+
+  #live{ background:#000; }
+  #live .stop{ position:absolute; top:max(22px,env(safe-area-inset-top)); left:24px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.16); color:#dfe6ff;
+    border-radius:999px; padding:12px 22px; font-size:16px; font-weight:600; cursor:pointer; }
+  #live .stop:focus-visible{ outline:3px solid var(--focus); outline-offset:3px; }
+  #live .live-hint{ color:rgba(255,255,255,.28); font-size:14px; letter-spacing:.04em; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <main id="welcome" class="screen" aria-label="SENSE home screen">
+    <div class="logo-wrap" aria-hidden="true">
+      <span class="ring"></span>
+      <svg class="logo" viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sg" x1="20" y1="14" x2="82" y2="108" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#3fe6ff"/><stop offset=".45" stop-color="#4f8bff"/>
+            <stop offset=".78" stop-color="#8b5cf6"/><stop offset="1" stop-color="#a855f7"/>
+          </linearGradient>
+        </defs>
+        <path d="M74 33 C74 17 30 15 30 39 C30 58 74 53 74 80 C74 104 27 103 24 85"
+          stroke="url(#sg)" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="wordmark" aria-hidden="true">SENSE</div>
+    <div class="braille" id="braille" role="img" aria-label="SENSE written in braille"></div>
+
+    <button id="startBtn" class="cta" aria-label="Start SENSE. Activate to begin.">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      START SENSE
+    </button>
+
+    <p class="slogan">Nothing Goes Unnoticed.</p>
+  </main>
+
+  <section id="live" class="screen" hidden aria-label="Live mode active">
+    <button id="stopBtn" class="stop" aria-label="Stop SENSE and return to home">Stop SENSE</button>
+
+    <!-- =================== TEAMMATE: BUILD THE AI HERE =================== -->
+    <!-- This is the live screen. Add the camera + AI in this section:       -->
+    <!--   1. Add a camera preview here (e.g. a <video> element).            -->
+    <!--   2. Start the camera + AI loop in goLive(), stop it in goHome().   -->
+    <!--   3. To speak to the user, call:  SENSE.speak("There is an          -->
+    <!--      obstacle ahead")  — same calm en-US voice. Add {interrupt:false}-->
+    <!--      to queue behind current speech instead of cutting it off.      -->
+    <!--   4. Keep AI API keys on a backend/proxy — never in this file.      -->
+    <!-- ================================================================== -->
+
+    <p class="live-hint" aria-hidden="true">Live mode — camera &amp; AI go here</p>
+  </section>
+
+  <div id="ann" class="sr-only" aria-live="polite"></div>
+
+<script>
+(function(){
+  /* ---------- static braille "SENSE" under the wordmark ---------- */
+  const letters={ s:[2,3,4], e:[1,5], n:[1,3,4,5] };
+  const word=['s','e','n','s','e'];
+  const pos={1:[0,0],2:[0,1],3:[0,2],4:[1,0],5:[1,1],6:[1,2]};
+  const cw=16, ch=22, gapX=13; let bx=0, parts=[];
+  const total=word.length*(cw+gapX)-gapX;
+  word.forEach(l=>{
+    const on=letters[l];
+    for(let d=1; d<=6; d++){
+      const [c,row]=pos[d]; const cx=bx+4+c*8; const cy=[3,11,19][row]; const lit=on.includes(d);
+      parts.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+(lit?2.5:1.2)+'" fill="'+(lit?'url(#bg)':'rgba(150,180,255,.13)')+'"/>');
+    }
+    bx+=cw+gapX;
+  });
+  document.getElementById('braille').innerHTML=
+    '<svg viewBox="0 0 '+total+' '+ch+'" xmlns="http://www.w3.org/2000/svg">'+
+    '<defs><linearGradient id="bg" x1="0" y1="0" x2="'+total+'" y2="0" gradientUnits="userSpaceOnUse">'+
+    '<stop offset="0" stop-color="#5fe6ff"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>'+
+    parts.join('')+'</svg>';
+
+  /* ---------- speech (American accent, robust) ---------- */
+  const synth = window.speechSynthesis || null;
+  let voices=[];
+  function loadVoices(){ voices = synth ? synth.getVoices() : []; }
+  loadVoices();
+  if(synth) synth.onvoiceschanged = loadVoices;
+  function usVoice(){
+    const us = voices.filter(v=>/en[-_]US/i.test(v.lang));
+    const prefer=['Samantha','Google US English','Microsoft Aria','Microsoft Jenny','Microsoft Zira','Alex','Ava'];
+    for(const name of prefer){ const m=us.find(v=>v.name.includes(name)); if(m) return m; }
+    return us[0] || voices.find(v=>/^en/i.test(v.lang)) || null;
+  }
+  function utter(text){
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US'; const v=usVoice(); if(v) u.voice=v; u.rate=0.97; u.pitch=1.0; return u;
+  }
+  function speak(text,{interrupt=true}={}){
+    if(!synth) return;
+    if(interrupt) synth.cancel();
+    synth.speak(utter(text));
+  }
+  function announce(t){ document.getElementById('ann').textContent=t; }
+
+  let warmed=false;
+  function warmup(){
+    if(warmed || !synth) return; warmed=true;
+    try{ synth.resume(); const u=new SpeechSynthesisUtterance(' '); u.volume=0; synth.speak(u); }catch(e){}
+  }
+
+  const GREETING="Hi, I'm SENSE. I'll help you stay aware of your surroundings and tell you what matters. Ready?";
+  let greeted=false, greetingPlaying=false;
+  function greet(){
+    if(greeted || !synth) return; greeted=true;
+    warmup(); greetingPlaying=true; synth.cancel();
+    const u=utter(GREETING);
+    u.onend = u.onerror = ()=>{ greetingPlaying=false; };
+    if(!voices.length){ setTimeout(()=>{ loadVoices(); const v=usVoice(); if(v) u.voice=v; },150); }
+    synth.speak(u);
+  }
+  /* ---------- self-voicing + navigation ---------- */
+  const welcome=document.getElementById('welcome');
+  const live=document.getElementById('live');
+  const startBtn=document.getElementById('startBtn');
+  const stopBtn=document.getElementById('stopBtn');
+
+  // Read a control's label on keyboard focus or hover (supplements native
+  // screen readers). This never fires the greeting — only activating Start does.
+  function sayLabel(el){ warmup(); if(!greetingPlaying) speak(el.getAttribute('aria-label')); }
+  [startBtn, stopBtn].forEach(b=>{
+    b.addEventListener('focus', ()=>sayLabel(b));
+    b.addEventListener('pointerenter', ()=>sayLabel(b));
+  });
+
+  function goLive(){
+    greet();
+    welcome.classList.add('fade-out');
+    setTimeout(()=>{
+      welcome.hidden=true; live.hidden=false;
+      announce('Live mode active.');
+      speak('Live mode active.', {interrupt:!greetingPlaying});
+      stopBtn.focus();
+      // TEAMMATE: start the camera + AI loop here.
+    }, 560);
+  }
+  function goHome(){
+    live.hidden=true; welcome.hidden=false; welcome.classList.remove('fade-out');
+    announce('SENSE home.'); if(!greetingPlaying) speak('SENSE home.'); startBtn.focus();
+    // TEAMMATE: stop the camera + AI loop here.
+  }
+  startBtn.addEventListener('click', goLive);
+  stopBtn.addEventListener('click', goHome);
+
+  /* ---- Public hooks for the AI / camera layer (teammate integration) ----
+     SENSE.speak("There is an obstacle ahead")  -> announce in the calm en-US voice.
+        Pass {interrupt:false} to queue behind current speech instead of cutting it.
+     SENSE.announce(text)  -> update the screen-reader live region silently.
+     SENSE.goLive() / SENSE.goHome()  -> switch screens programmatically.
+     SENSE.isSpeaking  -> true while SENSE is talking.
+     NOTE: keep AI API keys on a backend/proxy, never hardcoded in this file. */
+  window.SENSE = {
+    speak, announce, goLive, goHome,
+    get isSpeaking(){ return greetingPlaying || !!(synth && synth.speaking); }
+  };
+})();
+</script>
+</body>
+</html>
